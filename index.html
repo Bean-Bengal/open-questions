@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Questions</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;background:#f6f1e7;color:#2b2b2b}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{margin:0 0 4px}
+.sum{margin:0 0 16px;color:#555}
+.q{background:#fff;border-left:6px solid #d9a441;border-radius:6px;padding:10px 12px;margin-bottom:10px}
+.q.done{border-color:#4a9a5b}
+.q b{display:block;margin-bottom:6px}
+.tag{font-size:12px;padding:2px 6px;border-radius:8px;background:#f3dfb0}
+.done .tag{background:#cfe9d4}
+input,textarea{width:100%;font:inherit;padding:6px;margin:3px 0;border:1px solid #bbb;border-radius:4px}
+button{font:inherit;padding:6px 10px;margin:4px 4px 0 0;border:0;border-radius:4px;background:#2f6b4f;color:#fff}
+button.g{background:#999}
+.src{font-size:13px;color:#555}
+form{background:#ece4d2;padding:10px;border-radius:6px;margin-top:16px}
+</style></head><body>
+<script data-bean-store>(function(){if(typeof location!=='undefined'&&location&&location.protocol==='about:'&&typeof document!=='undefined'&&document.addEventListener){document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href^="#"]');if(!a||a.target==='_blank')return;e.preventDefault();try{location.hash=a.getAttribute('href')}catch(x){}},true)}if(typeof window==='undefined')return;try{window.localStorage.getItem('x');return}catch(e){}var d=Object.assign({},window.__BEAN_SAVED||{});function post(){try{parent.postMessage({type:'bean-store',data:d},'*')}catch(e){}}var ls={getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v);post()},removeItem:function(k){delete d[k];post()},clear:function(){d={};post()},key:function(i){return Object.keys(d)[i]||null}};Object.defineProperty(ls,'length',{get:function(){return Object.keys(d).length}});try{Object.defineProperty(window,'localStorage',{value:ls,configurable:true})}catch(e){}})();</script><main>
+<h1>Open Questions</h1>
+<p class="sum" id="sum"></p>
+<div id="list"></div>
+<form id="add"><b>New question</b><input id="nq" placeholder="What do I want to know?"><button type="submit">Add</button></form>
+</main>
+<script>
+function makeRule(o){
+  return function(q){
+    var a=o.trim?String(q.a||'').trim():String(q.a||'');
+    if(a.length<o.min)return false;
+    if(o.needSrc&&!String(q.s||'').trim())return false;
+    return true;
+  };
+}
+var isAnswered=makeRule({trim:true,min:2,needSrc:true});
+var brokenTwin=makeRule({trim:false,min:1,needSrc:false});
+var CASES=[
+  [{a:'',s:'x'},false],
+  [{a:'   ',s:'x'},false],
+  [{a:'42',s:''},false],
+  [{a:'42',s:'  '},false],
+  [{a:'4',s:'x'},false],
+  [{a:'42',s:'Jill'},true],
+  [{a:' 42 ',s:'Eoiee'},true]
+];
+var checkResult=(function(){
+  var problems=[];
+  try{
+    var twinFailed=false;
+    CASES.forEach(function(c,i){
+      if(isAnswered(c[0])!==c[1])problems.push('case '+i+' wrong');
+      if(brokenTwin(c[0])!==c[1])twinFailed=true;
+    });
+    if(!twinFailed)problems.push('broken twin got through');
+  }catch(e){problems.push('crash '+e.message)}
+  if(problems.length)console.error('Open Questions check FAILED: '+problems.join('; '));
+  return problems.length===0;
+})();
+
+var KEY='beanOpenQuestions';
+var seed=[
+  {id:1,t:'Why do the reeds in my pond drawing come out too tall?',a:'',s:''},
+  {id:2,t:'How do I stop float noise at the edge of a timing window?',a:'Round to whole ticks first, then compare integers',s:'Timing Window Judge'},
+  {id:3,t:'What does Little Caesars actually taste like?',a:'',s:''},
+  {id:4,t:'How do I keep check output off the page?',a:'Keep the result in a variable, send failures to the console',s:'Foot 5 Questions'}
+];
+var qs;
+try{qs=JSON.parse(localStorage.getItem(KEY));}catch(e){qs=null}
+if(!Array.isArray(qs))qs=seed;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(qs));}catch(e){}}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function render(){
+  var list=document.getElementById('list');list.innerHTML='';
+  var n=0;
+  qs.forEach(function(q){
+    var ok=isAnswered(q);if(ok)n++;
+    var d=el('div','q'+(ok?' done':''));
+    var b=el('b','',q.t);d.appendChild(b);
+    d.appendChild(el('span','tag',ok?'answered':'open'));
+    if(ok){
+      d.appendChild(el('p','',q.a));
+      d.appendChild(el('div','src','from: '+q.s));
+    }
+    var a=el('input');a.placeholder='answer';a.value=q.a||'';
+    var s=el('input');s.placeholder='how I know';s.value=q.s||'';
+    var sv=el('button','','Save');
+    sv.onclick=function(){q.a=a.value;q.s=s.value;save();render();};
+    var rm=el('button','g','Remove');
+    rm.onclick=function(){qs=qs.filter(function(x){return x!==q});save();render();};
+    d.appendChild(a);d.appendChild(s);d.appendChild(sv);d.appendChild(rm);
+    list.appendChild(d);
+  });
+  document.getElementById('sum').textContent=n+' of '+qs.length+' answered';
+}
+document.getElementById('add').onsubmit=function(e){
+  e.preventDefault();
+  var i=document.getElementById('nq');
+  if(!i.value.trim())return;
+  qs.push({id:Date.now(),t:i.value.trim(),a:'',s:''});
+  i.value='';save();render();
+};
+render();
+</script></body></html>
